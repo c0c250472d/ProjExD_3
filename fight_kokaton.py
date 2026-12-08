@@ -159,6 +159,26 @@ class Score:
         )
         screen.blit(self.img, self.rct)
 
+class Explosion:
+    """
+    爆発エフェクト
+    """
+    def __init__(self, bomb):
+        self.imgs = [
+            pg.image.load("fig/explosion.gif"),
+            pg.transform.flip(pg.image.load("fig/explosion.gif"), True, True)
+        ]
+        self.img = self.imgs[0]
+        self.rct = self.img.get_rect()
+        self.rct.center = bomb.rct.center
+        self.life = 20
+
+    def update(self, screen):
+        self.life -= 1
+        self.img = self.imgs[(self.life // 10) % 2]
+        screen.blit(self.img, self.rct)
+
+
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))    
@@ -167,6 +187,7 @@ def main():
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
     score = Score()
     beams = []  # ビームのリスト
+    exps = []  # 爆発エフェクトのリスト
     clock = pg.time.Clock()
     tmr = 0
 
@@ -189,11 +210,12 @@ def main():
                 time.sleep(1)
                 return
         
-        for beam in beams:
-            for bomb in bombs:
+        for beam in beams[:]:
+            for bomb in bombs[:]:
                 if beam.rct.colliderect(bomb.rct):
                     bird.change_img(6, screen)  # 喜び画像
                     score.value += 1
+                    exps.append(Explosion(bomb))  # 爆発エフェクトを追加
                     beams.remove(beam)
                     bombs.remove(bomb)
                     break  # 1つの爆弾に対して1回だけ判定するためにループを抜ける
@@ -201,18 +223,20 @@ def main():
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
 
-        bombs = [bomb for bomb in bombs if bomb is not None]
-        # 残った爆弾を更新
         beams = [
             beam for beam in beams
             if beam is not None and check_bound(beam.rct) == (True, True)
         ]
         # 残ったビームを更新
+        exps = [exp for exp in exps if exp.life > 0]
+        # 残った爆発エフェクトを更新
 
         for bomb in bombs:
             bomb.update(screen)
         for beam in beams:
             beam.update(screen)
+        for exp in exps:
+            exp.update(screen)
         score.update(screen)
         pg.display.update()
         tmr += 1
